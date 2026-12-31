@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chess Coach</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Chess Coach</h1>
+    <label>Play as
+      <select id="color"><option value="w">White</option><option value="b">Black</option><option value="r">Random</option></select>
+    </label>
+    <label>Computer
+      <select id="level">
+        <option value="beginner">Beginner</option><option value="improver">Improver</option>
+        <option value="club">Intermediate</option><option value="full">Full strength</option>
+      </select>
+    </label>
+    <label>Practise opening <select id="opening"></select></label>
+    <button id="new">New game</button>
+  </header>
+  <main>
+    <section id="left">
+      <div id="boardwrap">
+        <div id="evalbar" title="Who is winning"><div id="evalfill"></div></div>
+        <div id="board-area">
+          <div id="board"></div>
+          <svg id="arrows" viewBox="0 0 8 8"></svg>
+          <div id="promo" hidden></div>
+        </div>
+      </div>
+      <div id="under">
+        <button id="undo">Take back</button>
+        <label><input type="checkbox" id="think"> Let me think first (hide the best move)</label>
+        <span id="evaltext"></span>
+      </div>
+      <div id="moves"></div>
+    </section>
+    <aside>
+      <div id="status" role="status"></div>
+      <div id="verdict" class="card" hidden></div>
+      <div id="warnings" class="card" hidden></div>
+      <div id="hint" class="card" hidden></div>
+      <div id="reply" class="card" hidden></div>
+      <div id="habits" class="card" hidden></div>
+    </aside>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
