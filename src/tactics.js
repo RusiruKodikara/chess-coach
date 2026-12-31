@@ -126,3 +126,33 @@ export function sanLine(chess, pv, max = 6) {
   const board = new Chess(chess.fen());
   return pv.slice(0, max).map((u) => board.move(parseUci(u)).san);
 }
+
+// A one-turn scan. Compare each legal capture with the possible recaptures
+// on its landing square. This is local material arithmetic, not an evaluation.
+export function scan(chess) {
+  const checks = [], captures = [], threats = [];
+  function inspect(position, enemy) {
+    for (const m of position.moves({ verbose: true })) {
+      const uci = uciOf(m);
+      const move = `${NAME[m.piece]} from ${m.from} to ${m.to}`;
+      if (/[+#]$/.test(m.san) && (!enemy || m.san.endsWith('#'))) {
+        const text = `${enemy ? 'They' : 'You'} can give ${m.san.endsWith('#') ? 'checkmate' : 'check'} with the ${move} (${m.san}).`;
+        (enemy ? threats : checks).push({ uci, text });
+        if (enemy) continue;
+      }
+      if (!m.captured) continue;
+      position.move(m);
+      const cost = exchange(position, m.to);
+      position.undo();
+      const gain = VALUE[m.captured] + (m.promotion ? VALUE[m.promotion] - 1 : 0) - cost;
+      if (enemy && gain <= 0) continue;
+      const text = `${m.san} · ${enemy ? 'Their' : 'Your'} ${NAME[m.piece]} on ${m.from} takes the ${NAME[m.captured]}. After trades on ${m.to}, ${enemy ? 'they' : 'you'} ${gain === 0 ? 'break even' : gain > 0 ? 'gain ' + gain : 'lose ' + -gain}.`;
+      (enemy ? threats : captures).push({ uci, text, gain });
+    }
+  }
+  inspect(chess, false);
+  const enemy = passTurn(chess);
+  if (enemy) inspect(enemy, true);
+  else threats.push({ text: 'Your king is in check. Capture the attacker, block the check or move your king.' });
+  return { checks, captures: captures.sort((a,b) => b.gain - a.gain), threats };
+}

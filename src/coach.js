@@ -3,8 +3,11 @@ import { Chess } from 'chess.js';
 import { uciOf, parseUci, sanLine, exchange } from './tactics.js';
 import { bookInfo } from './openings.js';
 import {
-  ideas, watchOut, gradeMove, explainMistake, principles, winChance, scoreText, BAD,
+  ideas, watchOut, liveFocus, gradeMove, explainMistake, principles, winChance, scoreText, BAD,
 } from './explain.js';
+import { previewMove } from './preview.js';
+import { opponentPlan } from './opponent.js';
+import { strategy } from './strategy.js';
 import { narrate, planFor } from './story.js';
 import { findExercise, meetsGoal, solutions } from './lessons.js';
 
@@ -35,7 +38,7 @@ function result(chess) {
 }
 
 /** Plain facts about a position, no engine needed. */
-export function state(moves, preferred) {
+export function state(moves, preferred, player) {
   const chess = replay(moves);
   const book = bookInfo(chess.history(), preferred);
   return {
@@ -44,6 +47,8 @@ export function state(moves, preferred) {
     check: chess.inCheck(),
     history: chess.history(),
     legal: chess.moves({ verbose: true }).map(uciOf),
+    opponent: !player || player === chess.turn() ? opponentPlan(chess) : null,
+    focus: chess.isGameOver() ? null : liveFocus(chess, book),
     opening: { name: book.name, idea: book.idea },
     ...result(chess),
   };
@@ -62,6 +67,32 @@ export class Coach {
 
   #search(moves) {
     return this.engine.analyse(moves, { multipv: 3, depth: 15, movetime: 1500 });
+  }
+
+  async preview({ id, moves, move }) {
+    const exercise = id && findExercise(id);
+    if (id && !exercise) throw new BadRequest('unknown exercise');
+    const board = exercise ? new Chess(exercise.fen) : replay(moves);
+    const candidate = board.moves({ verbose:true }).find(m => uciOf(m) === move);
+    if (!candidate || board.isGameOver()) throw new BadRequest('illegal move');
+    return previewMove(board, candidate, this.engine);
+  }
+
+  async plan(moves, preferred) {
+    const chess = replay(moves);
+    if (result(chess).over || !liveFocus(chess)?.quiet || opponentPlan(chess)?.priority === 'stop') return null;
+    const book = bookInfo(chess.history(), preferred);
+    const wanted = preferred && book.next.find(n => n.name === preferred);
+    const [best] = await this.engine.analyse(moves, { depth:14, movetime:700 });
+    if (wanted && best.cp != null) {
+      const move = chess.moves({ verbose:true }).find(m => m.san.replace(/[+#]/g, '') === wanted.san);
+      const uci = uciOf(move);
+      if (uci !== best.move) {
+        const [bookLine] = await this.engine.analyse(moves, { searchmoves:[uci], depth:14, movetime:500 });
+        if (bookLine?.cp != null && best.cp - bookLine.cp <= 35) return strategy(chess, bookLine);
+      }
+    }
+    return strategy(chess, best);
   }
 
   /** Suggested moves and warnings for the side to move. */
@@ -87,22 +118,24 @@ export class Coach {
     const suggestions = lines.map(describe);
 
     // While practising an opening, put its move first if the engine agrees it is sound.
+    let preferredLine;
     const wanted = preferred && book.next.find((n) => n.name === preferred);
     if (wanted) {
       const uci = uciOf(chess.moves({ verbose: true }).find((m) => m.san.replace(/[+#]/g, '') === wanted.san));
       const [line] = await this.engine.analyse(moves, { searchmoves: [uci], depth: 14, movetime: 800 });
       if (winChance(lines[0]) - winChance(line) < 10) {
+        preferredLine = line;
         const at = suggestions.findIndex((s) => s.uci === uci);
         if (at >= 0) suggestions.splice(at, 1);
         suggestions.unshift(describe(line));
         suggestions.length = Math.min(suggestions.length, 3);
       }
     }
-    const top = lines.find((l) => l.move === suggestions[0].uci) ??
-      { ...lines[0], pv: [suggestions[0].uci] };
+    const top = preferredLine ?? lines[0];
     return {
       suggestions,
       story: narrate(chess, top),
+      strategy: liveFocus(chess)?.quiet ? strategy(chess, top) : null,
       avoid: await this.#avoid(moves, chess),
       plan: planFor(chess),
       warnings: watchOut(chess),
@@ -177,6 +210,7 @@ export class Coach {
 
     const bad = BAD.includes(g.grade);
     const mistake = bad ? explainMistake(chess, uci, best, played, g) : null;
+    const improvement = !bad && !chess.inCheck() && !/[x+#]/.test(san) ? strategy(chess, { pv:[uci] }) : null;
     const habitNotes = !bad && g.grade !== 'best' && !inBook
       ? principles(chess, chess.moves({ verbose: true }).find((m) => uciOf(m) === uci))
       : [];
@@ -185,7 +219,7 @@ export class Coach {
       loss: g.loss,
       san,
       eval: evalOf(chess, played),
-      reasons: mistake ? mistake.reasons : [...habitNotes, ...ideas(chess, uci)].slice(0, 3),
+      reasons: mistake ? mistake.reasons : [...habitNotes, ...(improvement ? [improvement.text] : ideas(chess, uci))].slice(0, 3),
       theme: mistake?.theme ?? null,
       best: uci === best.move ? null : { uci: best.move, san: bestSan, why: ideas(chess, best.move), line: sanLine(chess, best.pv, 5) },
       punish: bad ? played.pv[1] ?? null : null,
@@ -237,3 +271,17 @@ export const LEVELS = {
   club: { depth: 8, multipv: 4, spread: 4, wild: 0 },
   full: { depth: 16, multipv: 1, spread: 0, wild: 0 },
 };
+
+/** Turn a repertoire line into annotated positions for both sides. */
+export function drill(entry) {
+  if (!entry) throw new BadRequest('unknown opening');
+  const chess = new Chess();
+  return entry.moves.map(san => {
+    const fen = chess.fen();
+    const moves = chess.moves({ verbose: true });
+    const uci = uciOf(moves.find(m => m.san.replace(/[+#]/g, '') === san));
+    const why = ideas(chess, uci);
+    const move = chess.move(san);
+    return { fen, legal: moves.map(uciOf), uci, san: move.san, turn: move.color, why, after: chess.fen() };
+  });
+}

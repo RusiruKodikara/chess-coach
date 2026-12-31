@@ -4,18 +4,27 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { Engine } from './engine.js';
-import { Coach, state, BadRequest } from './coach.js';
+import { Coach, state, BadRequest, replay, drill } from './coach.js';
 import { Habits } from './habits.js';
-import { PRACTICE } from './openings.js';
+import { PRACTICE, BOOK } from './openings.js';
 import { Voice } from './speech.js';
-import { route } from './lessons.js';
+import { Chess } from 'chess.js';
+import { scan } from './tactics.js';
+import { route, findExercise } from './lessons.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const FILES = {
   '/': ['index.html', 'text/html'],
+  '/chess.js': ['../node_modules/chess.js/dist/esm/chess.js', 'text/javascript'],
+  '/analysis.js': ['analysis.js', 'text/javascript'],
+  '/art.js': ['art.js', 'text/javascript'],
+  '/openings.js': ['openings.js', 'text/javascript'],
   '/main.js': ['main.js', 'text/javascript'],
   '/ui.js': ['ui.js', 'text/javascript'],
   '/voice.js': ['voice.js', 'text/javascript'],
+  '/pieces3d.js': ['pieces3d.js', 'text/javascript'],
+  '/three.module.min.js': ['../node_modules/three/build/three.module.min.js', 'text/javascript'],
+  '/three.core.min.js': ['../node_modules/three/build/three.core.min.js', 'text/javascript'],
   '/board.js': ['board.js', 'text/javascript'],
   '/play.js': ['play.js', 'text/javascript'],
   '/learn.js': ['learn.js', 'text/javascript'],
@@ -41,7 +50,16 @@ export function createApp({ engine = new Engine(), habitsFile = path.join(root, 
   const habits = new Habits(habitsFile);
 
   const api = {
-    '/api/state': (b) => state(b.moves, b.opening),
+    '/api/scan': (b) => {
+      if (!b.id) return scan(replay(b.moves));
+      const exercise = findExercise(b.id);
+      if (!exercise) throw new BadRequest('unknown exercise');
+      return scan(new Chess(exercise.fen));
+    },
+    '/api/book': (b) => b.name ? { steps: drill(BOOK.find(e => e.name === b.name)) } : { book: BOOK },
+    '/api/state': (b) => state(b.moves, b.opening, b.player),
+    '/api/preview': (b) => coach.preview(b),
+    '/api/plan': async (b) => ({ plan: await coach.plan(b.moves ?? [], b.opening) }),
     '/api/advise': (b) => coach.advise(b.moves ?? [], b.opening),
     '/api/judge': async (b) => {
       const verdict = await coach.judge(b.moves ?? [], b.move, b.opening);

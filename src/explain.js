@@ -211,3 +211,55 @@ export function watchOut(chess) {
     out.push({ kind: 'chance', square: h.square, text: `Their ${at(h)} is loose: check whether you can take it.` });
   return out;
 }
+
+/** One question from the actual position, before showing an engine answer. */
+export function liveFocus(chess, opening) {
+  const me = chess.turn();
+  const enemy = other(me);
+  const legal = chess.moves({ verbose:true });
+  const last = chess.history({ verbose:true }).at(-1);
+  const own = pieces(chess, me);
+  const home = me === 'w' ? '1' : '8';
+  const king = own.find(p => p.type === 'k');
+  const mate = legal.find(m => m.san.endsWith('#'));
+  if (mate) return { title:'Mate in one', text:'One check ends the game. Look at every escape square, then see if they can capture or block the checking piece.' };
+  if (chess.inCheck()) {
+    const from = chess.attackers(king.square, enemy);
+    return { title:from.length > 1 ? 'Double check' : 'King in check',
+      text:from.length > 1 ? 'Two pieces give check. Only a king move can escape.' :
+        `The ${NAME[chess.get(from[0]).type]} on ${from[0]} checks your king. Can you take it, block the attack or move to safety?` };
+  }
+  const threat = passTurn(chess).moves({ verbose:true }).find(m => m.san.endsWith('#'));
+  if (threat) {
+    const back = king.square[1] === home && threat.to[1] === home && 'rq'.includes(threat.piece);
+    return { title:back ? 'Back-rank danger' : 'Stop mate in one',
+      text:`They threaten ${threat.san}. Can you cover ${threat.to}, remove the attacker or give your king an escape square?` };
+  }
+  if (last && exchange(chess, last.to) === 0) {
+    const hits = targets(chess, last.to);
+    if (hits.length >= 2) return { title:'Spot the fork',
+      text:`Their ${NAME[last.piece]} attacks your ${at(hits[0])} and ${at(hits[1])}. Can you take the attacker or save one piece with a threat?` };
+  }
+  const danger = hanging(chess, me)[0];
+  const chance = hanging(chess, enemy)[0];
+  if (danger && chance) return { title:'Compare captures',
+    text:`Your ${at(danger)} and their ${at(chance)} are both at risk. If you take first and they take back, who gains more?` };
+  if (danger) return { title:'Protect your material',
+    text:`Their ${at(danger.by)} attacks your ${at(danger)}. Compare moving it, defending it and taking the attacker.` };
+  if (chance) return { title:'Find the loose piece',
+    text:`Look at their ${at(chance)}. Which of your pieces can take it? Count their cheapest recapture before you decide.` };
+  if (last) {
+    const tactic = lineTactics(chess, last.to)[0];
+    if (tactic) return { title:tactic.kind === 'pin' ? 'Notice the pin' : 'Notice the skewer',
+      text:`Their ${NAME[last.piece]} on ${last.to} lines up your ${at(tactic.front)} and ${at(tactic.back)}. How can you break that line?` };
+  }
+  // Only quiet positions request a plan. Keep a usable prompt while the
+  // engine searches or if analysis is unavailable.
+  if (!last) return { quiet:true, title:'Control the centre', text:'Which pawn can you move two squares to open a path for a bishop?' };
+  if (opening?.idea) return { quiet:true, title:opening.name, text:opening.idea };
+  const mobile = own.filter(p => 'nbqr'.includes(p.type)).map(p => ({ ...p, moves:legal.filter(m => m.from === p.square).length }));
+  const worst = mobile.sort((a,b) => a.moves-b.moves)[0];
+  return worst
+    ? { quiet:true, title:'Improve a piece', text:`Consider your ${at(worst)}. What could give it a more active role without leaving anything undefended?` }
+    : { quiet:true, title:'Activate the king', text:'Which pawn needs your king’s help? Count how many moves it takes to reach it.' };
+}
