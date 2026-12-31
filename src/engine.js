@@ -36,7 +36,7 @@ export class Engine {
    * Search a position. Returns lines sorted best first:
    * { move, cp, mate, pv } with scores from the side to move.
    */
-  analyse(moves, { depth = 14, movetime = 1200, multipv = 1, searchmoves } = {}) {
+  analyse(moves, { depth = 14, movetime = 1200, multipv = 1, searchmoves, fen } = {}) {
     const run = () =>
       new Promise((resolve, reject) => {
         if (!this.#proc) this.#start();
@@ -71,7 +71,8 @@ export class Engine {
           });
         };
         this.#send(`setoption name MultiPV value ${multipv}`);
-        this.#send(`position startpos${moves.length ? ' moves ' + moves.join(' ') : ''}`);
+        const from = fen ? `fen ${fen}` : 'startpos';
+        this.#send(`position ${from}${moves.length ? ' moves ' + moves.join(' ') : ''}`);
         const only = searchmoves ? ` searchmoves ${searchmoves.join(' ')}` : '';
         this.#send(`go depth ${depth} movetime ${movetime}${only}`);
       });
