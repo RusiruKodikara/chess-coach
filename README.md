@@ -13,16 +13,18 @@ npm start
 
 Then open <http://localhost:3000>. Close the terminal window to stop.
 
-## While you play
+## Learn and play
 
-- The coach says nothing before you move. Find the move yourself.
-- After each move you get a grade. If it was a stupid move, the game stops and
-  says why and what you should have played: the red arrow is their reply, the
-  green one is the better move. Take it back or keep it.
-- Stuck? Press **I'm stuck: give me a hint**.
-- **Practise opening** makes the coach and the computer follow that opening.
-- **Your recurring mistakes** counts what you keep doing wrong across games.
-  Delete `data/habits.json` to reset it.
+- **Learn** is a route of lessons: why it matters, what to do, what not to do,
+  then positions to solve.
+- **Play** is a game with the coach beside the board. It is quiet until you move,
+  unless you switch on **Show best moves and why**.
+- A stupid move stops the game and shows, step by step, what it costs and what
+  you should have played.
+- **Your recurring mistakes** counts what you keep doing wrong. Delete
+  `data/habits.json` to reset it.
+
+The full description is in [REQUIREMENTS.md](REQUIREMENTS.md).
 
 ## How it works
 
@@ -31,6 +33,8 @@ Then open <http://localhost:3000>. Close the terminal window to stop.
 | `src/engine.js` | Runs Stockfish and reads its lines |
 | `src/tactics.js` | Hanging pieces, exchanges, forks, pins |
 | `src/explain.js` | Grades moves and writes the explanations |
+| `src/story.js` | Tells a line move by move |
+| `src/lessons.js` | The learning route and its exercises |
 | `src/openings.js` | Opening book and each opening's plan |
 | `src/coach.js` | Advice, move judging, computer opponent |
 | `src/habits.js` | Mistake counts |
