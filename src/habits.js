@@ -45,6 +45,6 @@ export class Habits {
     return Object.entries(await this.#read())
       .filter(([t, n]) => n > 0 && Object.hasOwn(THEMES, t))
       .sort((a, b) => b[1] - a[1])
-      .map(([t, count]) => ({ title: THEMES[t][0], tip: THEMES[t][1], count }));
+      .map(([t, count]) => ({ theme: t, title: THEMES[t][0], tip: THEMES[t][1], count }));
   }
 }

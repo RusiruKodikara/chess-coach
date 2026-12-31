@@ -5,6 +5,8 @@ import { bookInfo } from './openings.js';
 import {
   ideas, watchOut, gradeMove, explainMistake, principles, winChance, scoreText, BAD,
 } from './explain.js';
+import { narrate, planFor } from './story.js';
+import { findExercise, meetsGoal, solutions } from './lessons.js';
 
 export class BadRequest extends Error {}
 
@@ -96,7 +98,64 @@ export class Coach {
         suggestions.length = Math.min(suggestions.length, 3);
       }
     }
-    return { suggestions, warnings: watchOut(chess), eval: evalOf(chess, lines[0]) };
+    const top = lines.find((l) => l.move === suggestions[0].uci) ??
+      { ...lines[0], pv: [suggestions[0].uci] };
+    return {
+      suggestions,
+      story: narrate(chess, top),
+      avoid: await this.#avoid(moves, chess),
+      plan: planFor(chess),
+      warnings: watchOut(chess),
+      eval: evalOf(chess, lines[0]),
+    };
+  }
+
+  /** Moves that look attractive here but lose, with the reply that punishes them. */
+  async #avoid(moves, chess) {
+    const legal = chess.moves({ verbose: true });
+    const all = await this.engine.analyse(moves, { multipv: Math.min(legal.length, 64), depth: 8, movetime: 900 });
+    if (!all.length) return [];
+    const top = winChance(all[0]);
+    // Captures and checks tempt most, then piece moves.
+    const appeal = (m) => (m.captured ? 3 : 0) + (m.san.includes('+') ? 2 : 0) + ('nbrq'.includes(m.piece) ? 1 : 0);
+    return all
+      .filter((l) => top - winChance(l) >= 15 && l.pv.length > 1)
+      .map((line) => ({ line, move: legal.find((m) => uciOf(m) === line.move) }))
+      .sort((a, b) => appeal(b.move) - appeal(a.move))
+      .slice(0, 2)
+      .map(({ line, move }) => ({ san: move.san, story: narrate(chess, line) }));
+  }
+
+  /** Check a lesson answer, showing where the move leads. */
+  async tryExercise(id, uci) {
+    const exercise = findExercise(id);
+    if (!exercise) throw new BadRequest('unknown exercise');
+    const chess = new Chess(exercise.fen);
+    if (!chess.moves({ verbose: true }).some((m) => uciOf(m) === uci)) throw new BadRequest('illegal move');
+    const correct = meetsGoal(exercise, uci);
+    const after = new Chess(exercise.fen);
+    after.move(parseUci(uci));
+    // A finished game has nothing left to search.
+    const [line] = after.isGameOver()
+      ? [{ pv: [uci] }]
+      : await this.engine.analyse([], { fen: exercise.fen, searchmoves: [uci], depth: 12, movetime: 800 });
+    const story = narrate(chess, line);
+    return {
+      correct,
+      san: sanLine(chess, [uci])[0],
+      title: correct ? 'Correct!' : story.tone === 'bad' ? 'That was a stupid move' : 'Not the move this is looking for',
+      reason: correct ? exercise.explain : story.tone === 'bad'
+        ? 'Follow the moves below to see what it costs you.'
+        : 'Nothing is lost at once, but the chance is gone. Look again at the task.',
+      story,
+    };
+  }
+
+  answer(id) {
+    const exercise = findExercise(id);
+    if (!exercise) throw new BadRequest('unknown exercise');
+    const [uci] = solutions(exercise);
+    return { uci, san: sanLine(new Chess(exercise.fen), [uci])[0], reason: exercise.explain };
   }
 
   /** Grade the move the user just played from the position after `moves`. */
@@ -130,6 +189,8 @@ export class Coach {
       theme: mistake?.theme ?? null,
       best: uci === best.move ? null : { uci: best.move, san: bestSan, why: ideas(chess, best.move), line: sanLine(chess, best.pv, 5) },
       punish: bad ? played.pv[1] ?? null : null,
+      story: bad ? narrate(chess, played) : null,
+      bestStory: bad ? narrate(chess, best) : null,
     };
   }
 
