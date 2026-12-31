@@ -1,0 +1,77 @@
+// Local web server: static files plus a small JSON API.
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import path from 'node:path';
+import { Engine } from './engine.js';
+import { Coach, state, BadRequest } from './coach.js';
+import { Habits } from './habits.js';
+import { PRACTICE } from './openings.js';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const FILES = {
+  '/': ['index.html', 'text/html'],
+  '/app.js': ['app.js', 'text/javascript'],
+  '/style.css': ['style.css', 'text/css'],
+};
+
+async function body(req) {
+  if (!req.headers['content-type']?.startsWith('application/json')) throw new BadRequest('expected JSON');
+  let text = '';
+  for await (const chunk of req) {
+    text += chunk;
+    if (text.length > 20000) throw new BadRequest('too large');
+  }
+  try {
+    return JSON.parse(text || '{}');
+  } catch {
+    throw new BadRequest('bad JSON');
+  }
+}
+
+export function createApp({ engine = new Engine(), habitsFile = path.join(root, 'data/habits.json') } = {}) {
+  const coach = new Coach(engine);
+  const habits = new Habits(habitsFile);
+
+  const api = {
+    '/api/state': (b) => state(b.moves, b.opening),
+    '/api/advise': (b) => coach.advise(b.moves ?? [], b.opening),
+    '/api/judge': async (b) => {
+      const verdict = await coach.judge(b.moves ?? [], b.move, b.opening);
+      if (verdict.theme) await habits.add(verdict.theme);
+      return verdict;
+    },
+    '/api/reply': (b) => coach.reply(b.moves ?? [], b.level, b.opening),
+    '/api/habits': async () => ({ habits: await habits.summary(), practice: PRACTICE }),
+  };
+
+  const server = createServer(async (req, res) => {
+    const send = (status, type, data) => {
+      res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' });
+      res.end(data);
+    };
+    try {
+      // Only answer to local names, so other websites cannot reach the API.
+      if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host ?? '')) return send(403, 'text/plain', 'forbidden');
+      const url = req.url.split('?')[0];
+      if (req.method === 'POST' && Object.hasOwn(api, url))
+        return send(200, 'application/json', JSON.stringify(await api[url](await body(req))));
+      if (req.method === 'GET' && Object.hasOwn(FILES, url)) {
+        const [file, type] = FILES[url];
+        return send(200, `${type}; charset=utf-8`, await readFile(path.join(root, 'public', file)));
+      }
+      send(404, 'text/plain', 'not found');
+    } catch (err) {
+      const status = err instanceof BadRequest ? 400 : 500;
+      if (status === 500) console.error(err);
+      send(status, 'application/json', JSON.stringify({ error: err.message }));
+    }
+  });
+  server.on('close', () => engine.quit());
+  return server;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const port = Number(process.env.PORT) || 3000;
+  createApp().listen(port, '127.0.0.1', () => console.log(`Chess coach: http://localhost:${port}`));
+}
