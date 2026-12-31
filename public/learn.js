@@ -1,5 +1,5 @@
 // The learning route: lessons in order, each with positions to solve.
-import { $, el, bullets, card, api, status, storyView, stored, store } from './ui.js';
+import { $, el, keyed, bullets, card, api, status, storyView, stored, store } from './ui.js';
 import { board, applyMove } from './board.js';
 import { say, hush } from './voice.js';
 
@@ -37,7 +37,7 @@ function drawRoute() {
   $('route').replaceChildren(el('h2', {}, 'Learning path'),
     el('div', { className: 'row progress' }, `${total} of ${all.length} exercises`, el('b', {}, Math.round(100 * total / all.length) + '%')),
     el('progress', { value: total, max: all.length, ariaLabel: 'Exercises solved' }), el('ol', {}, ...items),
-    el('button', { className:'warmup', onclick:warmup }, icon('play'), 'Mixed warm-up'));
+    keyed('q', el('button', { className:'warmup', onclick:warmup }, icon('play'), 'Mixed warm-up')));
   const list = $('route').querySelector('ol');
   list.scrollTop = scroll;
   const current = list.querySelector('.current');
@@ -64,7 +64,7 @@ function drawLesson() {
   const topic = lessons.find(l => l.exercises.includes(exercise()));
   card('lesson', el('p', {}, topic.why), el('h3', {}, 'What to do'), bullets(topic.do),
     el('h3', {}, 'What to avoid'), bullets(topic.dont),
-    el('button', { onclick: readLesson }, icon('sound'), 'Read lesson'));
+    keyed('o', el('button', { onclick: readLesson }, icon('sound'), 'Read lesson')));
 }
 
 function readLesson() {
@@ -89,22 +89,22 @@ function show() {
   const at = lessons.indexOf(lesson);
   $('reset').onclick = show;
   $('pager').replaceChildren(
-    el('button', { ariaLabel: 'Previous exercise', disabled: !index && at <= 0, onclick: () => {
+    keyed('[', el('button', { ariaLabel: 'Previous exercise', disabled: !index && at <= 0, onclick: () => {
       if (index) index--;
       else { lesson = lessons[at-1]; store('lesson', lesson.id); index = lesson.exercises.length - 1; }
       show();
-    } }, icon('prev')),
+    } }, icon('prev'))),
     el('strong', {}, `Exercise ${index+1} of ${count}`),
     ...lesson.exercises.map((item,i) => Math.abs(index-i) <= 3 && el('button', {
       className: 'dot' + (solved.has(item.id) ? ' solved' : '') + (i === index ? ' active' : ''),
       ariaLabel: 'Exercise ' + (i+1), onclick: () => { index = i; show(); },
     })),
-    el('button', { ariaLabel: 'Next exercise', disabled: index === count-1 && (at < 0 || at === lessons.length-1), onclick: advance }, icon('next')));
+    keyed(']', el('button', { ariaLabel: 'Next exercise', disabled: index === count-1 && (at < 0 || at === lessons.length-1), onclick: advance }, icon('next'))));
   card('task', el('h3', {}, `${at < 0 ? 'Warm-up' : 'Lesson ' + (at+1)}${solved.has(e.id) ? ' · Solved' : ''}`),
     el('h2', {}, lesson.title), el('p', {}, e.prompt),
     el('div', { className: 'actions' },
-      el('button', { className: 'primary', onclick: () => hint().catch(fail) }, icon('hint'), 'Get a hint'),
-      el('button', { onclick: () => reveal().catch(fail) }, 'Show answer')));
+      keyed('i', el('button', { className: 'primary', onclick: () => hint().catch(fail) }, icon('hint'), 'Get a hint')),
+      keyed('j', el('button', { onclick: () => reveal().catch(fail) }, 'Show answer'))));
   status(`${e.turn === 'w' ? 'White' : 'Black'} to move`);
   hush();
   say(e.prompt);
@@ -170,8 +170,8 @@ async function answer(uci) {
     el('div', { className: 'actions' },
       res.correct && last && el('button', { onclick:warmup }, 'New warm-up'),
       res.correct
-        ? last ? el('button', { onclick: () => $('tab-play').click() }, 'Play a game') : el('button', { className: 'primary', textContent: 'Next', onclick: advance })
-        : el('button', { className: 'primary', textContent: 'Try again', onclick: show }))).className =
+        ? last ? el('button', { onclick: () => $('tab-play').click() }, 'Play a game') : keyed('n', el('button', { className: 'primary', textContent: 'Next', onclick: advance }))
+        : keyed('y', el('button', { className: 'primary', textContent: 'Try again', onclick: show })))).className =
     `card ${res.correct ? 'good' : 'blunder'}`;
   status(res.correct ? 'Well done.' : 'Look at what happens, then try again.');
   say(res.title, res.reason, res.story.summary);

@@ -8,6 +8,9 @@ export function el(tag, props = {}, ...children) {
   return node;
 }
 
+/** Give a button a keyboard shortcut. */
+export const keyed = (key, node) => { node.dataset.key = key; return node; };
+
 export const bullets = (items) => el('ul', {}, ...items.map((t) => el('li', { textContent: t })));
 
 export function card(id, ...children) {

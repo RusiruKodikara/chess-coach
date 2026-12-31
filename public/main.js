@@ -1,6 +1,7 @@
 // Navigation and on-demand board analysis.
 import { setAnalysisLarge } from './analysis.js';
 import { icon } from './art.js';
+import { initKeys } from './keys.js';
 import { board } from './board.js';
 import { $, status, api, el } from './ui.js';
 import { initVoice, hush, say, inspectCue } from './voice.js';
@@ -25,6 +26,7 @@ function go(mode) {
 }
 
 initVoice();
+initKeys();
 $('caption').onclick = () => inspectCue(null);
 for (const name of Object.keys(screens)) $(`tab-${name}`).onclick = () => go(name);
 play.init()

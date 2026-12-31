@@ -1,5 +1,5 @@
 // The game screen: play the computer with the coach beside the board.
-import { $, el, bullets, card, api, status, storyView, stored, store } from './ui.js';
+import { $, el, keyed, bullets, card, api, status, storyView, stored, store } from './ui.js';
 import { board, applyMove, piecesFromFen } from './board.js';
 import { icon } from './art.js';
 import { say, hush, inspectCue } from './voice.js';
@@ -281,7 +281,7 @@ function offerHint() {
   if (guided()) return showHint();
   card('hint',
     !live() && el('p', {}, pos.opening.idea || 'What can they take? Look for checks, captures and threats before you move.'),
-    el('button', { className:'primary', onclick: () => { hush(); showHint().catch(fail); } }, icon('hint'), 'Show best move'));
+    keyed('i', el('button', { className:'primary', onclick: () => { hush(); showHint().catch(fail); } }, icon('hint'), 'Show best move')));
 }
 
 async function showHint() {
@@ -337,8 +337,8 @@ function drawVerdict(v) {
       el('details', {}, el('summary', {}, 'How they can punish it'), storyView(v.story, board)),
       el('details', {}, el('summary', {}, 'How the alternative works'), storyView(v.bestStory, board))),
     pending && el('div', { className: 'actions sticky' },
-      el('button', { className: 'primary', textContent: 'Try again', onclick: retry }),
-      el('button', { textContent: 'Keep move', onclick: keep }))).className = `card ${v.grade}`;
+      keyed('y', el('button', { className: 'primary', textContent: 'Try again', onclick: retry })),
+      keyed('k', el('button', { textContent: 'Keep move', onclick: keep })))).className = `card ${v.grade}`;
 }
 
 function narrateVerdict(v, uci) {

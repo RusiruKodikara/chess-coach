@@ -1,4 +1,4 @@
-import { $, api, card, el, bullets, status, stored, store } from './ui.js';
+import { $, api, card, el, keyed, bullets, status, stored, store } from './ui.js';
 import { board } from './board.js';
 import { hush, say } from './voice.js';
 import { icon } from './art.js';
@@ -54,12 +54,12 @@ function show(i) {
   card('feedback');
   card('task', el('h3', {}, 'Opening practice'), el('h2', {}, entry.name), el('p', {}, prompt),
     el('div', { className:'actions' },
-      el('button', { className:'primary', onclick: () => {
+      keyed('i', el('button', { className:'primary', onclick: () => {
         board.update({ overlay:null, arrows:[{ uci:step.uci, color:'var(--good)' }] });
         card('feedback', el('h2', {}, step.san), bullets(step.why)).className = 'card';
         hush(); say(step.san, ...step.why);
-      } }, icon('hint'), 'Show move'),
-      el('button', { onclick: () => show(first()) }, 'Restart line')));
+      } }, icon('hint'), 'Show move')),
+      keyed('0', el('button', { onclick: () => show(first()) }, 'Restart line'))));
   $('pager').replaceChildren(el('strong', {}, `Move ${1+Math.floor(i/2)} of ${Math.ceil((steps.length-first())/2)}`));
   say(prompt);
 }
@@ -83,8 +83,8 @@ function answer(uci) {
   $('task').hidden = true;
   status(finished ? 'Line complete' : 'Correct move');
   card('feedback', el('h2', {}, step.san), bullets(step.why), el('p', {}, entry.idea),
-    el('button', { className:'primary', onclick: () => show(finished ? first() : index+2) },
-      finished ? 'Repeat line' : 'Next move')).className = 'card good';
+    keyed('n', el('button', { className:'primary', onclick: () => show(finished ? first() : index+2) },
+      finished ? 'Repeat line' : 'Next move'))).className = 'card good';
   say(step.san, ...step.why, finished && entry.idea);
 }
 

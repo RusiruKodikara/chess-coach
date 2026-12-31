@@ -10,21 +10,50 @@
   <div id="top">
   <header id="header"><div class="bar">
     <h1><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M5 36h30l-2-5H7zM9 28c1-7 13-8 12-15l-8 4-4 5-6-4 2-5 7-8V1l7 3c13 0 16 13 14 24h-6c2-10-1-16-4-18 3 6 2 12-6 18z"/><path d="M12 11l3-2" stroke="#141619" stroke-width="2.5"/></svg>Chess Coach</h1>
-    <nav><button id="tab-play" data-icon="play">Play</button><button id="tab-learn" data-icon="learn">Learn</button><button id="tab-openings" data-icon="openings">Openings</button></nav>
+    <nav><button id="tab-play" data-key="1" data-icon="play">Play</button><button id="tab-learn" data-key="2" data-icon="learn">Learn</button><button id="tab-openings" data-key="3" data-icon="openings">Openings</button></nav>
     <div class="tools">
       <span id="voice-note" role="status"></span>
-      <label class="switch"><span data-icon="sound">Voice</span><input type="checkbox" id="voice" role="switch"></label>
-      <button id="fullscreen" data-icon="expand" aria-label="Full screen" title="Full screen" aria-pressed="false"></button>
-      <button id="help" data-icon="help" aria-label="How to use Chess Coach"></button>
+      <label class="switch"><span data-icon="sound">Voice</span><input type="checkbox" id="voice" data-key="v" role="switch"></label>
+      <button id="fullscreen" data-key="z" data-icon="expand" aria-label="Full screen" title="Full screen" aria-pressed="false"></button>
+      <button id="help" data-key="?" data-icon="help" aria-label="How to use Chess Coach"></button>
     </div>
   </div></header>
-  <button id="menu" data-icon="menu" aria-label="Show menu" title="Show menu" aria-expanded="false" aria-controls="header"></button>
+  <button id="menu" data-key="m" data-icon="menu" aria-label="Show menu" title="Show menu" aria-expanded="false" aria-controls="header"></button>
   </div>
   <dialog id="how">
     <form method="dialog"><button>Close</button></form>
     <h2>Using Chess Coach</h2>
     <p>Select a piece and then a marked square, or drag the piece. Coordinates combine a file (a–h) with a rank (1–8).</p>
     <p>In Move first, choose your move before the coach reviews it. If you get stuck, use Ask coach for a clue, then Show best move for a full explanation.</p>
+    <h3>Keyboard</h3>
+    <dl class="keys">
+      <dt><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></dt><dd>Move around the board</dd>
+      <dt><kbd>Enter</kbd></dt><dd>Pick up a piece, then drop it. <kbd>Esc</kbd> cancels</dd>
+      <dt><kbd>e</kbd> <kbd>2</kbd> then <kbd>e</kbd> <kbd>4</kbd></dt><dd>Type a move by its squares</dd>
+      <dt><kbd>Q</kbd> <kbd>R</kbd> <kbd>B</kbd> <kbd>N</kbd></dt><dd>Choose a promotion piece</dd>
+      <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Play, Learn, Openings</dd>
+      <dt><kbd>I</kbd></dt><dd>Hint, clue or best move</dd>
+      <dt><kbd>Y</kbd> / <kbd>K</kbd></dt><dd>Try again / keep my move</dd>
+      <dt><kbd>U</kbd> or <kbd>Backspace</kbd></dt><dd>Take back</dd>
+      <dt><kbd>Shift</kbd> <kbd>N</kbd></dt><dd>New game</dd>
+      <dt><kbd>Shift</kbd> <kbd>G</kbd></dt><dd>Game settings</dd>
+      <dt><kbd>L</kbd></dt><dd>Back to the live position</dd>
+      <dt><kbd>J</kbd></dt><dd>Show the answer (Learn)</dd>
+      <dt><kbd>N</kbd></dt><dd>Next exercise or next opening move</dd>
+      <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Previous or next exercise</dd>
+      <dt><kbd>0</kbd></dt><dd>Restart the exercise or line</dd>
+      <dt><kbd>Q</kbd> / <kbd>O</kbd></dt><dd>Mixed warm-up / read the lesson aloud</dd>
+      <dt><kbd>/</kbd></dt><dd>Search openings</dd>
+      <dt><kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd></dt><dd>Threats, captures, checks</dd>
+      <dt><kbd>P</kbd> <kbd>,</kbd> <kbd>.</kbd> <kbd>R</kbd></dt><dd>Narration: pause, back, forward, repeat</dd>
+      <dt><kbd>Shift</kbd> <kbd>R</kbd></dt><dd>Replay the whole explanation</dd>
+      <dt><kbd>-</kbd> <kbd>=</kbd></dt><dd>Slower or faster narration</dd>
+      <dt><kbd>W</kbd></dt><dd>Wait after each step</dd>
+      <dt><kbd>V</kbd></dt><dd>Voice on or off</dd>
+      <dt><kbd>S</kbd> <kbd>X</kbd> <kbd>T</kbd></dt><dd>Swap boards, flip board, 3D</dd>
+      <dt><kbd>Z</kbd> <kbd>M</kbd> <kbd>?</kbd></dt><dd>Full screen, menu, this help</dd>
+    </dl>
+    <p>Use <kbd>Tab</kbd> and <kbd>Enter</kbd> for anything else, such as lists and move history.</p>
     <h3>Preview a move in Live coach, Guided or Practice</h3>
     <p>Select a piece and hover over a legal destination. Blue shows your candidate move, violet marks pieces losing protection, and red shows a dangerous reply. An orange reply is an example. Click to play or move away to cancel. With touch, tap the destination once to preview and again to play. For promotion, the preview assumes a queen.</p>
     <p>The quick search can miss deeper threats. Your clock keeps running. Move first and Independent disable move previews. Use the 3D button to switch views.</p>
@@ -65,10 +94,10 @@
         </select>
       </label>
       <label>Practise opening <select id="opening"></select></label>
-      <button class="primary" id="new">New game</button>
+      <button class="primary" id="new" data-key="N">New game</button>
     </div>
 
-      <div class="panel"><h2>Moves</h2><div id="moves"></div><button hidden id="live">Return to game</button></div>
+      <div class="panel"><h2>Moves</h2><div id="moves"></div><button hidden id="live" data-key="l">Return to game</button></div>
       <div id="habits" class="card panel" hidden></div>
     </section>
     <section id="left">
@@ -76,10 +105,10 @@
         <span id="previewLabel" role="status">Preview · tap board to return</span>
         <span class="playonly boardTag">Live</span><span id="turn"></span><div id="status" role="status"></div>
         <div id="clocks" class="playonly" hidden><span id="them"></span><b id="mine"></b></div>
-        <button class="playonly" id="settings" data-icon="settings" title="Game settings" aria-label="Game settings"></button>
-        <button id="depth" title="Toggle 3D board" aria-label="3D board" aria-pressed="false">3D</button>
-        <button id="flip" data-icon="flip" title="Flip board" aria-label="Flip board"></button>
-        <button class="learnonly" id="reset" data-icon="reset" title="Reset exercise" aria-label="Reset exercise"></button>
+        <button class="playonly" id="settings" data-key="G" data-icon="settings" title="Game settings" aria-label="Game settings"></button>
+        <button id="depth" data-key="t" title="Toggle 3D board" aria-label="3D board" aria-pressed="false">3D</button>
+        <button id="flip" data-key="x" data-icon="flip" title="Flip board" aria-label="Flip board"></button>
+        <button class="learnonly" id="reset" data-key="0" data-icon="reset" title="Reset exercise" aria-label="Reset exercise"></button>
       </div>
       <div id="boardwrap">
         <div id="evalbar" class="playonly" title="Who is winning"><div id="evalfill"></div></div>
@@ -96,7 +125,7 @@
       <button id="caption" hidden title="Dismiss annotation"><strong></strong><span></span></button>
       <div id="pager" class="learnonly row"></div>
       <div id="under" class="playonly row">
-        <button id="undo" data-icon="reset">Take back</button>
+        <button id="undo" data-key="u" data-icon="reset">Take back</button>
         <span id="evaltext"></span>
       </div>
     </section>
@@ -104,7 +133,7 @@
       <section class="panel playonly" id="studio" aria-label="Coach analysis">
         <div class="row studioHead" id="analysisHead">
           <h2>Analysis board</h2>
-          <button id="swapBoards" data-icon="flip" aria-pressed="false"><span>Swap boards</span></button>
+          <button id="swapBoards" data-key="s" data-icon="flip" aria-pressed="false"><span>Swap boards</span></button>
         </div>
         <div id="diagram" role="img" aria-label="Analysis position">
           <div id="diagramGrid"></div>
@@ -117,18 +146,18 @@
           <p id="sentence"></p>
         </div>
         <div id="transport">
-          <button id="backCue" data-icon="prev" aria-label="Previous explanation" title="Previous explanation"></button>
-          <button id="pauseCue">Pause</button>
-          <button id="nextCue" data-icon="next" aria-label="Next explanation" title="Next explanation"></button>
-          <button id="repeatCue" data-icon="reset" aria-label="Repeat this explanation" title="Repeat this explanation"></button>
+          <button id="backCue" data-key="," data-icon="prev" aria-label="Previous explanation" title="Previous explanation"></button>
+          <button id="pauseCue" data-key="p">Pause</button>
+          <button id="nextCue" data-key="." data-icon="next" aria-label="Next explanation" title="Next explanation"></button>
+          <button id="repeatCue" data-key="r" data-icon="reset" aria-label="Repeat this explanation" title="Repeat this explanation"></button>
           <select id="pace" aria-label="Narration speed">
             <option value="0.65">0.65×</option><option value="0.8">0.8×</option><option value="1" selected>1×</option>
           </select>
         </div>
-        <div class="row studioFoot"><label><input type="checkbox" id="manual"> Wait after each step</label><button id="syncBoard">Live position</button></div>
+        <div class="row studioFoot"><label><input type="checkbox" id="manual" data-key="w"> Wait after each step</label><button id="syncBoard" data-key="l">Live position</button></div>
         <div id="askHelp" hidden>
-          <button id="askCoach" data-icon="hint">Ask coach</button>
-          <button id="revealMove" hidden>Show best move</button>
+          <button id="askCoach" data-key="i" data-icon="hint">Ask coach</button>
+          <button id="revealMove" data-key="i" hidden>Show best move</button>
         </div>
         </div>
       </section>
@@ -144,7 +173,7 @@
             <path fill="#ffad39" d="M27 42L32 38L37 42L32 48Z"/><path stroke="#ffcf65" stroke-width="2" fill="none" d="M32 10L53 12V23"/>
           </svg>
           <h2>Coach</h2><span class="playonly livebadge">Live</span>
-          <button id="again" data-icon="sound" title="Replay narration" aria-label="Replay narration"></button>
+          <button id="again" data-key="R" data-icon="sound" title="Replay narration" aria-label="Replay narration"></button>
         </div>
         <div class="learnonly">
           <div id="task" class="card"></div>
@@ -161,9 +190,9 @@
       <section class="panel" id="vision">
         <h2 data-icon="eye">Board vision</h2>
         <div id="scans">
-          <button data-icon="threats">Threats</button>
-          <button data-icon="free">Captures</button>
-          <button data-icon="checks">Checks</button>
+          <button data-icon="threats" data-key="4">Threats</button>
+          <button data-icon="free" data-key="5">Captures</button>
+          <button data-icon="checks" data-key="6">Checks</button>
         </div>
         <div id="findings" aria-live="polite"></div>
       </section>

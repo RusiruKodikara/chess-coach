@@ -19,6 +19,7 @@ const FILES = {
   '/analysis.js': ['analysis.js', 'text/javascript'],
   '/art.js': ['art.js', 'text/javascript'],
   '/openings.js': ['openings.js', 'text/javascript'],
+  '/keys.js': ['keys.js', 'text/javascript'],
   '/main.js': ['main.js', 'text/javascript'],
   '/ui.js': ['ui.js', 'text/javascript'],
   '/voice.js': ['voice.js', 'text/javascript'],

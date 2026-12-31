@@ -97,6 +97,7 @@ document.addEventListener('coach-cue', event => {
   paint();
 });
 let selected = null;
+let cursor = 'e2';
 let onMove = () => {};
 
 function draw() {
@@ -127,7 +128,12 @@ function draw() {
       cells.push(cell);
     }
   }
+  // One square at a time is in the tab order; redrawing keeps the keyboard's place.
+  const held = $('board').contains(document.activeElement) ? document.activeElement.dataset.square : null;
+  if (held) cursor = held;
+  for (const cell of cells) cell.tabIndex = cell.dataset.square === cursor ? 0 : -1;
   $('board').replaceChildren(...cells);
+  if (held) cells.find(cell => cell.dataset.square === held)?.focus({ preventScroll:true });
   if (use3d && render3d) render3d(map,flip,selected);
   $('board-area').classList.toggle('previewing', !!previewing);
   paint();
@@ -258,6 +264,7 @@ function tryMove(from, to) {
     onclick: () => { box.hidden = true; selected = null; onMove(from + to + t); },
   })));
   box.hidden = false;
+  box.firstElementChild.focus();
   return true;
 }
 
@@ -389,6 +396,8 @@ $('board').addEventListener('pointerleave',e=>{
   if (e.pointerType!=='touch') clearCandidate();
 });
 $('board').addEventListener('focusin',e=>{
+  cursor = e.target.dataset.square;
+  for (const cell of $('board').children) cell.tabIndex = cell === e.target ? 0 : -1;
   if (selected && e.target.matches(':focus-visible')) showCandidate(e.target.dataset.square);
 });
 $('board').addEventListener('keydown',e=>{
