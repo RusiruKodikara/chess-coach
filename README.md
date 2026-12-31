@@ -15,13 +15,11 @@ Then open <http://localhost:3000>. Close the terminal window to stop.
 
 ## While you play
 
-- **Best move** is shown with a green arrow and the reason for it. Tick
-  *Let me think first* to guess before you look (the better way to learn).
-- **Look before you move** lists your pieces that can be won, their loose
-  pieces, and mate threats.
-- After each move you get a grade. On a mistake or blunder the game stops:
-  the red arrow is their reply, the green one is what was better. Take it back
-  or keep it.
+- The coach says nothing before you move. Find the move yourself.
+- After each move you get a grade. If it was a stupid move, the game stops and
+  says why and what you should have played: the red arrow is their reply, the
+  green one is the better move. Take it back or keep it.
+- Stuck? Press **I'm stuck: give me a hint**.
 - **Practise opening** makes the coach and the computer follow that opening.
 - **Your recurring mistakes** counts what you keep doing wrong across games.
   Delete `data/habits.json` to reset it.

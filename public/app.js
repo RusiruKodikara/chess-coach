@@ -3,12 +3,11 @@ const $ = (id) => document.getElementById(id);
 const GLYPH = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' };
 const HEADLINE = {
   best: 'Best move!', excellent: 'Excellent', good: 'Good move',
-  inaccuracy: 'Inaccuracy', mistake: 'Mistake', blunder: 'Blunder!',
+  inaccuracy: 'Not your best', mistake: 'That was a stupid move', blunder: 'Very stupid move!',
 };
 
 const game = load() ?? { moves: [], me: 'w' };
 let pos = null;        // position from the server
-let advice = null;     // suggestions for my turn
 let selected = null;
 let pending = null;    // a bad move waiting for "take back" or "keep"
 let busy = false;
@@ -119,6 +118,11 @@ function drawMoves() {
   $('undo').disabled = !game.moves.length || (game.me === 'b' && game.moves.length < 2);
 }
 
+function resetEval() {
+  $('evalfill').style.height = '50%';
+  $('evaltext').textContent = '';
+}
+
 function drawEval(e) {
   if (!e) return;
   $('evalfill').style.height = `${e.white}%`;
@@ -126,38 +130,30 @@ function drawEval(e) {
   $('evaltext').textContent = `Score ${e.text} (+ favours White)`;
 }
 
-function drawHint(reveal = !$('think').checked) {
-  if (!advice?.suggestions.length || pending) return card('hint');
-  if (!reveal) {
-    arrows = [];
-    drawArrows();
-    return card('hint', el('button', { textContent: 'Show me the best move', onclick: () => drawHint(true) }));
-  }
-  const [best, ...rest] = advice.suggestions;
-  arrows = [{ uci: best.uci, color: '#4e9a2a' }];
-  drawArrows();
-  const others = rest.length && el('details', {}, el('summary', { textContent: 'Other ideas' }),
-    ...rest.map((s) => el('div', {}, el('strong', { textContent: `${s.san} (${s.score})` }), bullets(s.why))));
-  card('hint',
-    el('h2', { textContent: `Best move: ${best.san}` }),
-    bullets(best.why),
-    el('div', { className: 'line', textContent: `Likely continuation: ${best.line.join(' ')}` }),
-    others || null);
+// The coach stays quiet before a move. A hint is only fetched when asked for.
+function offerHint() {
+  card('hint', el('button', { textContent: 'I\'m stuck: give me a hint', onclick: () => showHint().catch(fail) }));
 }
 
-function drawWarnings() {
-  const w = advice?.warnings ?? [];
-  if (!w.length || pending) return card('warnings');
-  card('warnings', el('h2', { textContent: 'Look before you move' }),
-    el('ul', {}, ...w.map((x) => el('li', { className: x.kind, textContent: x.text }))));
+async function showHint() {
+  const id = turnId;
+  card('hint', el('div', { textContent: 'Looking…' }));
+  const got = await api('advise', { moves: game.moves });
+  if (id !== turnId || pending || busy) return;
+  const [best] = got.suggestions;
+  arrows = [{ uci: best.uci, color: '#4e9a2a' }];
+  drawArrows();
+  card('hint',
+    el('h2', { textContent: `Hint: ${best.san}` }),
+    bullets([...best.why, ...got.warnings.map((w) => w.text)]));
 }
 
 function drawVerdict(v) {
   if (!v) return card('verdict');
   const children = [el('h2', { textContent: `${v.san}: ${HEADLINE[v.grade]}` }), bullets(v.reasons)];
-  if (v.best && v.grade !== 'excellent') {
+  if (v.best && ['inaccuracy', 'mistake', 'blunder'].includes(v.grade)) {
     children.push(
-      el('div', {}, el('strong', { textContent: `Better was ${v.best.san}` })),
+      el('div', {}, el('strong', { textContent: `You should have played ${v.best.san}` })),
       bullets(v.best.why),
       el('div', { className: 'line', textContent: v.best.line.join(' ') }));
   }
@@ -203,13 +199,11 @@ async function next() {
   const state = await api('state', { moves: game.moves });
   if (id !== turnId) return;
   pos = state;
-  advice = null;
   selected = null;
   arrows = [];
   drawBoard();
   drawMoves();
-  drawHint();
-  drawWarnings();
+  card('hint');
   if (pos.over) {
     busy = false;
     status(pos.winner ? `${pos.winner === game.me ? 'You win' : 'Computer wins'} by ${pos.reason}.` : `Draw: ${pos.reason}.`);
@@ -219,12 +213,7 @@ async function next() {
   if (pos.turn !== game.me) return computerMove(id);
   busy = false;
   status(`Your move${opening}`);
-  const got = await api('advise', { moves: game.moves });
-  if (id !== turnId || pending || busy) return;
-  advice = got;
-  drawEval(got.eval);
-  drawWarnings();
-  drawHint();
+  offerHint();
 }
 
 async function computerMove(id) {
@@ -235,7 +224,9 @@ async function computerMove(id) {
     new Promise((r) => setTimeout(r, 500)),
   ]);
   if (id !== turnId) return;
-  card('reply', el('h2', { textContent: `Computer played ${reply.san}` }), bullets(reply.why));
+  // Its reasons stay folded, so spotting the threat is still up to the player.
+  card('reply', el('h2', { textContent: `Computer played ${reply.san}` }),
+    el('details', {}, el('summary', { textContent: 'Why did it do that?' }), bullets(reply.why)));
   game.moves.push(reply.uci);
   save();
   await next();
@@ -250,7 +241,6 @@ async function play(uci) {
   // Show the move at once, then wait for the verdict.
   drawBoard(preview(pos.fen, uci), uci);
   card('hint');
-  card('warnings');
   card('reply');
   drawVerdict(null);
   status('Checking your move…');
@@ -318,6 +308,7 @@ function takeBack() {
   save();
   drawVerdict(null);
   card('reply');
+  resetEval();
   next().catch(fail);
 }
 
@@ -333,6 +324,7 @@ function newGame() {
   save();
   drawVerdict(null);
   card('reply');
+  resetEval();
   next().catch(fail);
 }
 
@@ -381,7 +373,6 @@ $('board').addEventListener('drop', (e) => {
 
 $('new').onclick = newGame;
 $('undo').onclick = takeBack;
-$('think').onchange = () => drawHint();
 
 if (game.level) $('level').value = game.level;
 $('color').value = game.me;
