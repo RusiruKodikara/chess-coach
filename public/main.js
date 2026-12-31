@@ -1,23 +1,76 @@
-// Switches between the Learn and Play screens.
-import { $, stored, store, status } from './ui.js';
-import { initVoice } from './voice.js';
+// Navigation and on-demand board analysis.
+import { setAnalysisLarge } from './analysis.js';
+import { icon } from './art.js';
+import { board } from './board.js';
+import { $, status, api, el } from './ui.js';
+import { initVoice, hush, say, inspectCue } from './voice.js';
 import * as play from './play.js';
 import * as learn from './learn.js';
 
-const screens = { learn, play };
+import * as openings from './openings.js';
+const screens = { learn, play, openings };
 
 function go(mode) {
-  const old = document.body.dataset.mode;
+  const old = document.body.dataset.screen;
+  if (old === mode) return;
+  if (old === 'play') setAnalysisLarge(false);
   if (old) screens[old].deactivate();
-  document.body.dataset.mode = mode;
-  store('mode', mode);
+  document.body.dataset.screen = mode;
+  document.body.dataset.mode = mode === 'play' ? 'play' : 'learn';
+  board.show({ fen:'8/8/8/8/8/8/8/8 w' });
+  window.scrollTo(0,0);
   for (const name of Object.keys(screens)) $(`tab-${name}`).setAttribute('aria-pressed', name === mode);
   status('Loading…');
   screens[mode].activate();
 }
 
 initVoice();
+$('caption').onclick = () => inspectCue(null);
 for (const name of Object.keys(screens)) $(`tab-${name}`).onclick = () => go(name);
 play.init()
-  .then(() => go(screens[stored('mode', 'learn')] ? stored('mode', 'learn') : 'learn'))
+  .then(() => go('play'))
   .catch((err) => status(`Something went wrong: ${err.message}. Reload the page.`));
+
+for (const item of document.querySelectorAll('[data-icon]')) item.prepend(icon(item.dataset.icon));
+$('help').onclick = () => $('how').showModal();
+$('flip').onclick = () => board.flip();
+
+const scans = [...$('scans').children];
+const colors = { threats:'var(--danger)', free:'var(--neutral)', checks:'var(--opponent)' };
+let scanId = 0;
+function clearScan() {
+  scanId++;
+  for (const button of scans) button.setAttribute('aria-pressed', 'false');
+  $('findings').replaceChildren();
+  $('vision').hidden = !board.context;
+}
+$('board').addEventListener('position', clearScan);
+for (const button of scans) button.onclick = async () => {
+  const close = button.getAttribute('aria-pressed') === 'true';
+  clearScan();
+  board.update({ overlay: null });
+  if (close || !board.context) return;
+  const id = scanId;
+  button.setAttribute('aria-pressed', 'true');
+  const kind = button.dataset.icon;
+  $('findings').textContent = 'Scanning…';
+  try {
+    const result = await api('scan', board.context);
+    if (id !== scanId) return;
+    const lines = result[kind === 'free' ? 'captures' : kind];
+    const intro = {
+      threats: 'If you passed, could they win material or mate in one?',
+      free: 'Count trades on the capture square. Other replies can change the result.',
+      checks: 'Can they capture, block or move the king?',
+    }[kind];
+    const mark = (line) => board.update({ overlay: line.uci ? [{ uci: line.uci, color: colors[kind] }] : [] });
+    $('findings').replaceChildren(el('p', { textContent: intro }),
+      ...lines.map(line => el('button', { textContent: line.text, onclick: () => { mark(line); hush(); say(line.text); } })));
+    if (!lines.length) $('findings').append('None found.');
+    board.update({ overlay: lines.filter(line => line.uci).map(line => ({ uci: line.uci, color: colors[kind] })) });
+    hush();
+    say(intro, lines[0]?.text || 'None found.');
+  } catch (error) {
+    if (id === scanId) $('findings').textContent = error.message;
+  }
+};

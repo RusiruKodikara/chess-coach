@@ -6,18 +6,51 @@
   <title>Chess Coach</title>
   <link rel="stylesheet" href="/style.css">
 </head>
-<body>
-  <header>
-    <h1>Chess Coach</h1>
-    <label class="switch"><input type="checkbox" id="voice" role="switch"> <span>Voice</span></label>
-    <button id="again">Say again</button>
-    <span id="voice-note" role="status"></span>
-    <nav>
-      <button id="tab-learn">Learn</button>
-      <button id="tab-play">Play</button>
-    </nav>
-    <div class="playonly" id="playbar">
-      <label class="switch"><input type="checkbox" id="coach" role="switch"> <span>Show best moves and why</span></label>
+<body data-mode="play">
+  <header><div class="bar">
+    <h1><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M5 36h30l-2-5H7zM9 28c1-7 13-8 12-15l-8 4-4 5-6-4 2-5 7-8V1l7 3c13 0 16 13 14 24h-6c2-10-1-16-4-18 3 6 2 12-6 18z"/><path d="M12 11l3-2" stroke="#141619" stroke-width="2.5"/></svg>Chess Coach</h1>
+    <nav><button id="tab-play" data-icon="play">Play</button><button id="tab-learn" data-icon="learn">Learn</button><button id="tab-openings" data-icon="openings">Openings</button></nav>
+    <div class="tools">
+      <span id="voice-note" role="status"></span>
+      <label class="switch"><span data-icon="sound">Voice</span><input type="checkbox" id="voice" role="switch"></label>
+      <button id="help" data-icon="help" aria-label="How to use Chess Coach"></button>
+    </div>
+  </div></header>
+  <dialog id="how">
+    <form method="dialog"><button>Close</button></form>
+    <h2>Using Chess Coach</h2>
+    <p>Select a piece and then a marked square, or drag the piece. Coordinates combine a file (a–h) with a rank (1–8).</p>
+    <p>In Move first, choose your move before the coach reviews it. If you get stuck, use Ask coach for a clue, then Show best move for a full explanation.</p>
+    <h3>Preview a move in Live coach, Guided or Practice</h3>
+    <p>Select a piece and hover over a legal destination. Blue shows your candidate move, violet marks pieces losing protection, and red shows a dangerous reply. An orange reply is an example. Click to play or move away to cancel. With touch, tap the destination once to preview and again to play. For promotion, the preview assumes a queen.</p>
+    <p>The quick search can miss deeper threats. Your clock keeps running. Move first and Independent disable move previews. Use the 3D button to switch views.</p>
+    <h3>Before each move</h3>
+    <ol><li>What changed? Look for checks and pieces your opponent can take.</li><li>Find your own checks and captures. Count the trades. Pawns are worth 1, knights and bishops 3, rooks 5 and queens 9.</li><li>Imagine your move. What is their strongest reply? Check your answer with Board vision.</li></ol>
+    <h3>Follow the coach</h3>
+    <p>The analysis board enlarges when teaching starts. Continuous playback returns to the game when it finishes. With Wait after each step, the diagram stays enlarged for study. Select Back to game or the small live board to resume play. Use the arrows to go back or forward one sentence. Wait after each step lets you study a square until you choose Next. Live position returns to the current game. Pausing narration leaves the rapid clock running.</p>
+    <p>Orange arrows show their move or possible idea. Red marks a danger or move to avoid. Green shows your suggested move or an opportunity. Outlined squares match the spoken sentence.</p>
+    <p>Select either opponent note to inspect its arrow, even with Voice off. Choose Live position to reset the diagram. Use the speaker beside Coach to replay the narration.</p>
+    <h3>Reading the moves</h3>
+    <p>K means king, Q queen, R rook, B bishop and N knight. Pawns use just the square. An x means capture, + means check and # means mate. O-O and O-O-O mean castling.</p>
+    <p>Rapid training clocks pause during move grading, while deciding whether to retry a mistake, and when you leave Play. Hints and history review use your time. Choose Guided for suggestions before every turn. Select a move in a line to preview it. Choose Live position to return.</p>
+  </dialog>
+  <main>
+    <nav id="route" class="learnonly panel" aria-label="Lessons"></nav>
+    <section id="library" class="panel">
+      <h2>Opening library</h2>
+      <label>Train as <select id="side"><option value="w">White</option><option value="b">Black</option></select></label>
+      <input id="filter" type="search" placeholder="Find an opening" aria-label="Find an opening">
+      <div id="book"></div>
+    </section>
+    <section class="playonly stack">
+    <div id="playbar" class="panel">
+      <h2>Game settings</h2>
+      <label>Coaching
+        <select id="support"><option value="after">Move first · review after</option><option value="live">Live coach · learn as you play</option><option value="guided">Guided · automatic hints</option><option value="practice">Practice · hints on request</option><option value="solo">Independent · review later</option></select>
+      </label>
+      <label>Time control
+        <select id="time"><option value="0">Untimed</option><option value="10+0">Rapid · 10 min</option><option value="15+10">Rapid · 15 min + 10 s</option><option value="30+0">Rapid · 30 min</option></select>
+      </label>
       <label>Play as
         <select id="color"><option value="w">White</option><option value="b">Black</option><option value="r">Random</option></select>
       </label>
@@ -28,47 +61,124 @@
         </select>
       </label>
       <label>Practise opening <select id="opening"></select></label>
-      <button id="new">New game</button>
+      <button class="primary" id="new">New game</button>
     </div>
-  </header>
-  <details id="how">
-    <summary>How the coaching works</summary>
-    <ol>
-      <li><strong>Learn</strong>: follow the route from the top. Read why, what to do and what not to do, then solve the positions.</li>
-      <li><strong>Play</strong>: before each move ask what they can capture, what checks exist and what you can take.</li>
-      <li>Move. A stupid move stops the game and shows, step by step, what it would cost. Take it back and try again.</li>
-      <li>Stuck, or want to study? Switch on <strong>Show best moves and why</strong> to see the best move, the line ahead and what not to play.</li>
-      <li>Your repeated mistakes are counted, and the matching lesson is marked on your route.</li>
-    </ol>
-  </details>
-  <main>
-    <nav id="route" class="learnonly" aria-label="Lessons"></nav>
+
+      <div class="panel"><h2>Moves</h2><div id="moves"></div><button hidden id="live">Return to game</button></div>
+      <div id="habits" class="card panel" hidden></div>
+    </section>
     <section id="left">
-      <div id="status" role="status"></div>
+      <div class="row boardtop">
+        <span id="previewLabel" role="status">Preview · tap board to return</span>
+        <span class="playonly boardTag">Live</span><span id="turn"></span><div id="status" role="status"></div>
+        <div id="clocks" class="playonly" hidden><span id="them"></span><b id="mine"></b></div>
+        <button class="playonly" id="settings" data-icon="settings" title="Game settings" aria-label="Game settings"></button>
+        <button id="depth" title="Toggle 3D board" aria-label="3D board" aria-pressed="false">3D</button>
+        <button id="flip" data-icon="flip" title="Flip board" aria-label="Flip board"></button>
+        <button class="learnonly" id="reset" data-icon="reset" title="Reset exercise" aria-label="Reset exercise"></button>
+      </div>
       <div id="boardwrap">
         <div id="evalbar" class="playonly" title="Who is winning"><div id="evalfill"></div></div>
         <div id="board-area">
+          <canvas id="table" aria-hidden="true"></canvas>
           <div id="board"></div>
-          <svg id="arrows" viewBox="0 0 8 8"></svg>
+          <svg id="arrows" viewBox="0 0 8 8" preserveAspectRatio="none"></svg>
           <div id="promo" hidden></div>
+          <button id="resumeGame" hidden aria-label="Return to the live board" title="Back to game"></button>
         </div>
       </div>
-      <div id="under" class="playonly">
-        <button id="undo">Take back</button>
+
+      <section id="lookahead" hidden aria-live="polite"></section>
+      <button id="caption" hidden title="Dismiss annotation"><strong></strong><span></span></button>
+      <div id="pager" class="learnonly row"></div>
+      <div id="under" class="playonly row">
+        <button id="undo" data-icon="reset">Take back</button>
         <span id="evaltext"></span>
       </div>
-      <div id="moves" class="playonly"></div>
     </section>
-    <aside class="playonly">
-      <div id="verdict" class="card" hidden></div>
-      <div id="hint" class="card" hidden></div>
-      <div id="reply" class="card" hidden></div>
-      <div id="habits" class="card" hidden></div>
-    </aside>
-    <aside class="learnonly">
-      <div id="task" class="card" hidden></div>
-      <div id="feedback" class="card" hidden></div>
-      <div id="lesson" class="card" hidden></div>
+    <aside class="stack">
+      <section class="panel playonly" id="studio" aria-label="Coach analysis">
+        <div class="row studioHead" id="analysisHead">
+          <h2>Analysis board</h2>
+          <button id="swapBoards" data-icon="flip" aria-pressed="false"><span>Swap boards</span></button>
+        </div>
+        <div id="diagram" role="img" aria-label="Analysis position">
+          <div id="diagramGrid"></div>
+          <svg id="diagramArrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
+        </div>
+        <div id="playback">
+        <div id="explanation" aria-live="polite">
+          <span id="stepCount"></span>
+          <div class="row"><strong id="subject"></strong><b id="routeLabel"></b></div>
+          <p id="sentence"></p>
+        </div>
+        <div id="transport">
+          <button id="backCue" data-icon="prev" aria-label="Previous explanation" title="Previous explanation"></button>
+          <button id="pauseCue">Pause</button>
+          <button id="nextCue" data-icon="next" aria-label="Next explanation" title="Next explanation"></button>
+          <button id="repeatCue" data-icon="reset" aria-label="Repeat this explanation" title="Repeat this explanation"></button>
+          <select id="pace" aria-label="Narration speed">
+            <option value="0.65">0.65×</option><option value="0.8">0.8×</option><option value="1" selected>1×</option>
+          </select>
+        </div>
+        <div class="row studioFoot"><label><input type="checkbox" id="manual"> Wait after each step</label><button id="syncBoard">Live position</button></div>
+        <div id="askHelp" hidden>
+          <button id="askCoach" data-icon="hint">Ask coach</button>
+          <button id="revealMove" hidden>Show best move</button>
+        </div>
+        </div>
+      </section>
+      <section id="coaching" class="panel">
+        <div class="row coachhead">
+          <svg class="owl" viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="32" r="32" fill="#b4e57a"/>
+            <path fill="#42633c" d="M9 31L7 12L24 19H40L57 12L55 31Q62 58 32 61Q2 58 9 31"/>
+            <path fill="#e1f5b3" d="M15 57Q32 23 49 57Q32 69 15 57"/>
+            <path fill="#fffcea" d="M32 27Q8 10 9 34Q9 51 32 45Q55 51 55 34Q56 10 32 27"/>
+            <g fill="#1f2924"><circle cx="22" cy="34" r="7"/><circle cx="42" cy="34" r="7"/><path d="M17 19V12H47V19L32 23Z"/><path d="M4 11L32 2L60 11L32 19Z"/></g>
+            <g fill="white"><circle cx="24" cy="32" r="2.5"/><circle cx="44" cy="32" r="2.5"/></g>
+            <path fill="#ffad39" d="M27 42L32 38L37 42L32 48Z"/><path stroke="#ffcf65" stroke-width="2" fill="none" d="M32 10L53 12V23"/>
+          </svg>
+          <h2>Coach</h2><span class="playonly livebadge">Live</span>
+          <button id="again" data-icon="sound" title="Replay narration" aria-label="Replay narration"></button>
+        </div>
+        <div class="learnonly">
+          <div id="task" class="card"></div>
+          <div id="feedback" class="card" hidden></div>
+        </div>
+        <div id="historyNote" class="card playonly" hidden></div>
+        <div id="liveNotes" class="playonly">
+          <div id="reply" class="card" hidden></div>
+          <div id="focus" hidden></div>
+          <div id="verdict" class="card" hidden></div>
+          <div id="hint" class="card" hidden></div>
+        </div>
+      </section>
+      <section class="panel" id="vision">
+        <h2 data-icon="eye">Board vision</h2>
+        <div id="scans">
+          <button data-icon="threats">Threats</button>
+          <button data-icon="free">Captures</button>
+          <button data-icon="checks">Checks</button>
+        </div>
+        <div id="findings" aria-live="polite"></div>
+      </section>
+      <details id="notes" class="panel learnonly">
+        <summary data-icon="learn">Lesson notes</summary>
+        <div id="lesson" class="card"></div>
+      </details>
+      <details id="plan" class="panel learnonly">
+        <summary data-icon="path">Rapid practice plan</summary>
+        <h3>1 · See the board</h3>
+        <p>Start with five mixed positions. Name the threat and your reply before using a hint. Repeat misses until you can explain them.</p>
+        <h3>2 · Build one opening pair</h3>
+        <p>Try the Italian Game as White. With Black, practise the Caro-Kann against e4 and the Queen’s Gambit Declined against d4. Replay each line from memory and describe its plan.</p>
+        <h3>3 · Play one 15 + 10 game</h3>
+        <p>Start with Move first and Beginner. Ask for a clue when you need one. Move to Independent when you can calculate your move, their reply and your follow-up without arrows.</p>
+        <p>Use the extra ten seconds each turn to check king safety. Spend more time when a capture changes the position.</p>
+        <h3>4 · Review before replaying</h3>
+        <p>Open Retry mistakes in Learn. Explain the first mistake in your own words, then solve it again tomorrow. Increase opponent strength when you can finish several games without giving away pieces or missing mate in one.</p>
+      </details>
     </aside>
   </main>
   <script type="module" src="/main.js"></script>

@@ -1,5 +1,5 @@
 // Small helpers shared by both screens.
-import { say, hush } from './voice.js';
+import { say, hush, inspectCue } from './voice.js';
 export const $ = (id) => document.getElementById(id);
 
 export function el(tag, props = {}, ...children) {
@@ -53,7 +53,14 @@ export function storyView(story, board) {
     return el('li', {}, button);
   });
   const mark = (i) => items.forEach((li, j) => li.classList.toggle('now', i === j));
+  const frame = (step,i) => ({...step,kind:step.you?'good':'opponent',
+    label:`${step.you?'You':'They'} · ${step.san}`, text:step.text+(i===story.steps.length-1?' '+story.summary:'')});
   const show = (i) => {
+    if (document.body.dataset.mode==='play') {
+      mark(i);
+      inspectCue(frame(story.steps[i],i));
+      return;
+    }
     board.preview(story.steps[i].fen, story.steps[i].uci, story.steps[i].you);
     mark(i);
     hush();
@@ -61,6 +68,11 @@ export function storyView(story, board) {
   };
   const playOut = () => {
     hush();
+    if (document.body.dataset.mode==='play') {
+      mark(-1);
+      say(...story.steps.map(frame));
+      return;
+    }
     board.playOut(story.steps, (i) => {
       mark(i);
       return say(story.steps[i].text, i === story.steps.length - 1 ? story.summary : null);
@@ -71,5 +83,5 @@ export function storyView(story, board) {
     el('p', { className: `summary ${story.tone}`, textContent: story.summary }),
     el('div', { className: 'actions' },
       el('button', { textContent: '▶ Play it out', onclick: playOut }),
-      el('button', { textContent: 'Back to the position', onclick: () => { hush(); board.endPreview(); mark(-1); } })));
+      el('button', { textContent: 'Back to the position', onclick: () => { if (document.body.dataset.mode==='play') inspectCue(null); else { hush(); board.endPreview(); } mark(-1); } })));
 }
