@@ -36,7 +36,7 @@ header nav [aria-pressed=true] {color:var(--accent);border-bottom-color:currentC
 #how {width:min(600px,95vw);max-height:88dvh}
 #how::backdrop {background:#0009}
 #how form {float:right}
-main {display:grid;gap:20px;align-items:start;justify-content:center;grid-template-columns:clamp(222px,18vw,290px) minmax(0,max(480px,min(910px,(100dvh - 224px)*1.19))) clamp(325px,28vw,430px);max-width:1700px;padding:34px 2% 50px;margin:auto}
+main {display:grid;gap:20px;align-items:start;justify-content:center;grid-template-columns:clamp(222px,18vw,290px) minmax(0,max(480px,min(910px,(100dvh - 150px)*1.19))) clamp(325px,28vw,430px);max-width:1700px;padding:30px 2% 40px;margin:auto}
 .stack {display:grid;gap:16px;min-width:0}
 .panel,#how {background:linear-gradient(130deg,#222d30,#192124);color:var(--text);border:1px solid var(--edge);border-radius:16px;box-shadow:inset 0 1px #ffffff08,0 3px 0 #0a1013,0 10px 22px #0002;padding:18px;min-width:0}
 #playbar label,#library label {display:block;margin:12px 0;color:var(--dim);font-size:13px;font-weight:600}
@@ -46,7 +46,7 @@ select,#filter {width:100%;max-width:100%;margin-top:4px;color:var(--text);text-
 #moves small {grid-column:1/-1}
 #moves button {padding:5px;color:var(--text)}
 #live {margin-top:10px}
-#left {position:sticky;top:10px;min-width:0;scroll-margin-top:12px}
+#left {position:sticky;top:26px;min-width:0;scroll-margin-top:12px}
 .boardtop {margin:0 0 14px;gap:5px;min-height:38px;flex-wrap:wrap}
 .boardTag {color:var(--accent);font-size:11px;letter-spacing:1px;font-weight:750;text-transform:uppercase;background:#283e2e;border:1px solid #405c3f;padding:3px 7px;border-radius:6px;margin-right:4px}
 #turn {width:15px;height:15px;background:#fffef5;border-radius:50%;margin:0 5px 0 2px;flex:none}
@@ -239,3 +239,12 @@ details.panel>summary .icon {vertical-align:-4px;margin-right:8px}
 }
 .card.panel {margin-top:0;padding:18px;border-radius:16px;border:1px solid var(--edge);background:linear-gradient(130deg,#222d30,#192124)}
 .story b {flex:none;white-space:nowrap}
+
+/* Header: tucked above the window until the handle is used */
+#top {position:fixed;top:0;left:0;right:0;z-index:20;display:flex;flex-direction:column;align-items:center;pointer-events:none;transform:translateY(calc(22px - 100%));transition:transform .2s}
+#top>* {pointer-events:auto}
+#top header {align-self:stretch;visibility:hidden;transition:visibility .2s}
+.menuOpen #top {transform:none}
+.menuOpen #top header {visibility:visible}
+#menu {width:64px;height:22px;padding:0;border-radius:0 0 12px 12px;border:1px solid var(--edge);border-top:0;color:var(--dim);box-shadow:0 3px 8px #0006}
+#menu .icon {width:15px;height:15px}

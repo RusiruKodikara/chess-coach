@@ -35,6 +35,33 @@ for (const item of document.querySelectorAll('[data-icon]')) item.prepend(icon(i
 $('help').onclick = () => $('how').showModal();
 $('flip').onclick = () => board.flip();
 
+// The header stays out of the way until the handle is used.
+const menu = $('menu');
+function showMenu(open) {
+  document.body.classList.toggle('menuOpen', open);
+  menu.ariaExpanded = String(open);
+  menu.title = menu.ariaLabel = open ? 'Hide menu' : 'Show menu';
+}
+menu.onclick = () => showMenu(menu.ariaExpanded !== 'true');
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#top') || e.target.closest('header nav button')) showMenu(false);
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') showMenu(false); });
+
+// Full screen. The button stays hidden where the browser has no support.
+const full = $('fullscreen');
+full.hidden = !document.fullscreenEnabled;
+full.onclick = () => (document.fullscreenElement
+  ? document.exitFullscreen()
+  : document.documentElement.requestFullscreen()
+).catch(() => status('Full screen is not available here.'));
+document.addEventListener('fullscreenchange', () => {
+  const on = Boolean(document.fullscreenElement);
+  full.replaceChildren(icon(on ? 'shrink' : 'expand'));
+  full.ariaPressed = String(on);
+  full.title = full.ariaLabel = on ? 'Exit full screen' : 'Full screen';
+});
+
 const scans = [...$('scans').children];
 const colors = { threats:'var(--danger)', free:'var(--neutral)', checks:'var(--opponent)' };
 let scanId = 0;

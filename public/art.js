@@ -1,5 +1,8 @@
 // Shared line icons and chessmen. All chessmen sit on the same baseline.
 const paths = {
+  menu:'M4 6H20M4 12H20M4 18H20',
+  expand:'M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15',
+  shrink:'M9 4V9H4M20 9H15V4M15 20V15H20M4 15H9V20',
   learn:'M2 5Q7 3 12 6Q17 3 22 5V20Q17 18 12 21Q7 18 2 20ZM12 6V21',
   play:'M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z',
   sound:'M3 9H7L12 5V19L7 15H3ZM16 8Q20 12 16 16M19 5Q26 12 19 19',

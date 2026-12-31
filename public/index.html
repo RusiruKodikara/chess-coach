@@ -7,15 +7,19 @@
   <link rel="stylesheet" href="/style.css">
 </head>
 <body data-mode="play">
-  <header><div class="bar">
+  <div id="top">
+  <header id="header"><div class="bar">
     <h1><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M5 36h30l-2-5H7zM9 28c1-7 13-8 12-15l-8 4-4 5-6-4 2-5 7-8V1l7 3c13 0 16 13 14 24h-6c2-10-1-16-4-18 3 6 2 12-6 18z"/><path d="M12 11l3-2" stroke="#141619" stroke-width="2.5"/></svg>Chess Coach</h1>
     <nav><button id="tab-play" data-icon="play">Play</button><button id="tab-learn" data-icon="learn">Learn</button><button id="tab-openings" data-icon="openings">Openings</button></nav>
     <div class="tools">
       <span id="voice-note" role="status"></span>
       <label class="switch"><span data-icon="sound">Voice</span><input type="checkbox" id="voice" role="switch"></label>
+      <button id="fullscreen" data-icon="expand" aria-label="Full screen" title="Full screen" aria-pressed="false"></button>
       <button id="help" data-icon="help" aria-label="How to use Chess Coach"></button>
     </div>
   </div></header>
+  <button id="menu" data-icon="menu" aria-label="Show menu" title="Show menu" aria-expanded="false" aria-controls="header"></button>
+  </div>
   <dialog id="how">
     <form method="dialog"><button>Close</button></form>
     <h2>Using Chess Coach</h2>
