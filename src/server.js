@@ -7,11 +7,16 @@ import { Engine } from './engine.js';
 import { Coach, state, BadRequest } from './coach.js';
 import { Habits } from './habits.js';
 import { PRACTICE } from './openings.js';
+import { route } from './lessons.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const FILES = {
   '/': ['index.html', 'text/html'],
-  '/app.js': ['app.js', 'text/javascript'],
+  '/main.js': ['main.js', 'text/javascript'],
+  '/ui.js': ['ui.js', 'text/javascript'],
+  '/board.js': ['board.js', 'text/javascript'],
+  '/play.js': ['play.js', 'text/javascript'],
+  '/learn.js': ['learn.js', 'text/javascript'],
   '/style.css': ['style.css', 'text/css'],
 };
 
@@ -42,6 +47,9 @@ export function createApp({ engine = new Engine(), habitsFile = path.join(root, 
       return verdict;
     },
     '/api/reply': (b) => coach.reply(b.moves ?? [], b.level, b.opening),
+    '/api/lessons': () => ({ lessons: route() }),
+    '/api/try': (b) => coach.tryExercise(b.id, b.move),
+    '/api/answer': (b) => coach.answer(b.id),
     '/api/habits': async () => ({ habits: await habits.summary(), practice: PRACTICE }),
   };
 

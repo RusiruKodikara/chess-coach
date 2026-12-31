@@ -1,0 +1,65 @@
+// Small helpers shared by both screens.
+export const $ = (id) => document.getElementById(id);
+
+export function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter((c) => c != null && c !== false));
+  return node;
+}
+
+export const bullets = (items) => el('ul', {}, ...items.map((t) => el('li', { textContent: t })));
+
+export function card(id, ...children) {
+  const node = $(id);
+  const shown = children.filter(Boolean);
+  node.hidden = !shown.length;
+  node.replaceChildren(...shown);
+  return node;
+}
+
+export async function api(path, data = {}) {
+  const res = await fetch(`/api/${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error);
+  return json;
+}
+
+export function stored(key, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+export const store = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+
+export function status(text) {
+  $('status').textContent = text;
+}
+
+/** A line told step by step; each step can be shown on the board. */
+export function storyView(story, board) {
+  if (!story) return null;
+  const items = story.steps.map((step, i) => {
+    const total = step.balance ? `${step.balance > 0 ? '+' : ''}${step.balance}` : '';
+    const button = el('button', { className: step.you ? 'you' : 'them', onclick: () => show(i) },
+      el('span', { textContent: step.text }),
+      total && el('b', { className: step.balance > 0 ? 'up' : 'down', textContent: total, title: 'Material so far' }));
+    return el('li', {}, button);
+  });
+  const mark = (i) => items.forEach((li, j) => li.classList.toggle('now', i === j));
+  const show = (i) => {
+    board.preview(story.steps[i].fen, story.steps[i].uci, story.steps[i].you);
+    mark(i);
+  };
+  return el('div', { className: 'ahead' },
+    el('ol', { className: 'story' }, ...items),
+    el('p', { className: `summary ${story.tone}`, textContent: story.summary }),
+    el('div', { className: 'actions' },
+      el('button', { textContent: '▶ Play it out', onclick: () => board.playOut(story.steps, mark) }),
+      el('button', { textContent: 'Back to the position', onclick: () => { board.endPreview(); mark(-1); } })));
+}
