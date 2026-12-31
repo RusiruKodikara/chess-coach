@@ -1,0 +1,17 @@
+{
+  "name": "chess-coach",
+  "version": "1.0.0",
+  "description": "Local chess coach with live move analysis",
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "stockfish": "^19.0.2"
+  }
+}
