@@ -39,7 +39,6 @@ export function applyMove(fen, uci) {
 let view = { fen: '8/8/8/8/8/8/8/8 w', legal: [], flip: false, arrows: [], movable: false };
 let previewing = null;
 let selected = null;
-let timer = null;
 let onMove = () => {};
 
 function draw() {
@@ -91,7 +90,14 @@ function drawArrows(arrows) {
   }).join('');
 }
 
-const stop = () => clearInterval(timer);
+let run = 0;           // bumped to cancel a line that is playing out
+const stop = () => { run++; };
+
+function showStep(fen, uci, you) {
+  selected = null;
+  previewing = { fen, last: uci, arrows: [{ uci, color: you ? '#4e9a2a' : '#c9302c' }] };
+  draw();
+}
 
 export const board = {
   set onMove(fn) { onMove = fn; },
@@ -113,25 +119,16 @@ export const board = {
 
   preview(fen, uci, you) {
     stop();
-    selected = null;
-    previewing = { fen, last: uci, arrows: [{ uci, color: you ? '#4e9a2a' : '#c9302c' }] };
-    draw();
+    showStep(fen, uci, you);
   },
 
-  playOut(steps, onStep) {
-    let i = 0;
-    const tick = () => {
-      this.preview(steps[i].fen, steps[i].uci, steps[i].you);
-      onStep(i);
-      if (++i < steps.length) return;
-      stop();
-    };
+  /** Step through a line, moving on once each step has been narrated. */
+  async playOut(steps, onStep) {
     stop();
-    tick();
-    if (i < steps.length) {
-      // preview() stops any timer, so each tick schedules the next one.
-      const run = () => { timer = setTimeout(() => { tick(); if (i < steps.length) run(); }, 1100); };
-      run();
+    const mine = run;
+    for (let i = 0; i < steps.length && mine === run; i++) {
+      showStep(steps[i].fen, steps[i].uci, steps[i].you);
+      await Promise.all([onStep(i), new Promise((r) => setTimeout(r, 1100))]);
     }
   },
 

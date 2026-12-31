@@ -7,6 +7,7 @@ import { Engine } from './engine.js';
 import { Coach, state, BadRequest } from './coach.js';
 import { Habits } from './habits.js';
 import { PRACTICE } from './openings.js';
+import { Voice } from './speech.js';
 import { route } from './lessons.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -14,6 +15,7 @@ const FILES = {
   '/': ['index.html', 'text/html'],
   '/main.js': ['main.js', 'text/javascript'],
   '/ui.js': ['ui.js', 'text/javascript'],
+  '/voice.js': ['voice.js', 'text/javascript'],
   '/board.js': ['board.js', 'text/javascript'],
   '/play.js': ['play.js', 'text/javascript'],
   '/learn.js': ['learn.js', 'text/javascript'],
@@ -34,7 +36,7 @@ async function body(req) {
   }
 }
 
-export function createApp({ engine = new Engine(), habitsFile = path.join(root, 'data/habits.json') } = {}) {
+export function createApp({ engine = new Engine(), habitsFile = path.join(root, 'data/habits.json'), voice = new Voice() } = {}) {
   const coach = new Coach(engine);
   const habits = new Habits(habitsFile);
 
@@ -62,6 +64,11 @@ export function createApp({ engine = new Engine(), habitsFile = path.join(root, 
       // Only answer to local names, so other websites cannot reach the API.
       if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host ?? '')) return send(403, 'text/plain', 'forbidden');
       const url = req.url.split('?')[0];
+      if (req.method === 'POST' && url === '/api/speak') {
+        const { text } = await body(req);
+        if (typeof text !== 'string' || !text.trim() || text.length > 600) throw new BadRequest('bad text');
+        return send(200, 'audio/wav', await voice.say(text));
+      }
       if (req.method === 'POST' && Object.hasOwn(api, url))
         return send(200, 'application/json', JSON.stringify(await api[url](await body(req))));
       if (req.method === 'GET' && Object.hasOwn(FILES, url)) {
@@ -75,7 +82,11 @@ export function createApp({ engine = new Engine(), habitsFile = path.join(root, 
       send(status, 'application/json', JSON.stringify({ error: err.message }));
     }
   });
-  server.on('close', () => engine.quit());
+  server.on('listening', () => voice.warm?.());
+  server.on('close', () => {
+    engine.quit();
+    voice.quit?.();
+  });
   return server;
 }
 

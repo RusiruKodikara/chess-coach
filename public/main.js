@@ -1,5 +1,6 @@
 // Switches between the Learn and Play screens.
 import { $, stored, store, status } from './ui.js';
+import { initVoice } from './voice.js';
 import * as play from './play.js';
 import * as learn from './learn.js';
 
@@ -15,6 +16,7 @@ function go(mode) {
   screens[mode].activate();
 }
 
+initVoice();
 for (const name of Object.keys(screens)) $(`tab-${name}`).onclick = () => go(name);
 play.init()
   .then(() => go(screens[stored('mode', 'learn')] ? stored('mode', 'learn') : 'learn'))

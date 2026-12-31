@@ -1,6 +1,7 @@
 // The game screen: play the computer with the coach beside the board.
 import { $, el, bullets, card, api, status, storyView, stored, store } from './ui.js';
 import { board, applyMove } from './board.js';
+import { say, hush } from './voice.js';
 
 const HEADLINE = {
   best: 'Best move!', excellent: 'Excellent', good: 'Good move',
@@ -66,6 +67,8 @@ async function showHint() {
   const [best, ...rest] = got.suggestions;
   board.update({ arrows: [{ uci: best.uci, color: '#4e9a2a' }] });
   drawEval(got.eval);
+  say(`Best move: ${best.san}`, ...best.why,
+    got.avoid[0] && `Do not play ${got.avoid[0].san}. ${got.avoid[0].story.summary}`);
   card('hint',
     el('p', { className: 'plan', textContent: got.plan }),
     el('h2', { textContent: `Best move: ${best.san}` }),
@@ -102,6 +105,14 @@ function drawVerdict(v) {
     pending && el('div', { className: 'actions sticky' },
       el('button', { className: 'primary', textContent: 'Take it back and retry', onclick: retry }),
       el('button', { textContent: 'Keep my move', onclick: keep }))).className = `card ${v.grade}`;
+}
+
+function narrateVerdict(v) {
+  const bad = Boolean(v.story);
+  say(`${HEADLINE[v.grade]}`,
+    ...(bad ? v.reasons : []),
+    bad && v.best ? `You should have played ${v.best.san}` : null,
+    bad && v.best ? v.best.why[0] : null);
 }
 
 function showPending() {
@@ -160,6 +171,7 @@ async function computerMove(id) {
     new Promise((r) => setTimeout(r, 500)),
   ]);
   if (id !== turnId) return;
+  say(`Computer played ${reply.san}`);
   card('reply', el('h2', { textContent: `Computer played ${reply.san}` }),
     el('details', { open: $('coach').checked }, el('summary', { textContent: 'Why did it do that?' }), bullets(reply.why)));
   game.moves.push(reply.uci);
@@ -171,6 +183,7 @@ async function play(uci) {
   const id = ++turnId;
   const before = [...game.moves];
   busy = true;
+  hush();
   // Show the move at once, then wait for the verdict.
   drawPosition({ fen: applyMove(pos.fen, uci), last: uci, check: false, movable: false });
   card('hint');
@@ -182,6 +195,7 @@ async function play(uci) {
   drawEval(v.eval);
   game.moves.push(uci);
   if (v.theme) drawHabits().catch(console.error);
+  narrateVerdict(v);
   if (v.grade === 'mistake' || v.grade === 'blunder') {
     pending = { v, uci };
     return showPending();
@@ -192,6 +206,7 @@ async function play(uci) {
 }
 
 function retry() {
+  hush();
   game.moves.pop();
   pending = null;
   drawVerdict(null);
@@ -200,6 +215,7 @@ function retry() {
 
 function keep() {
   const { v } = pending;
+  hush();
   pending = null;
   save();
   drawVerdict(v);
@@ -208,6 +224,7 @@ function keep() {
 
 function takeBack() {
   if (pending) return retry();
+  hush();
   // Back to my previous turn.
   const parity = game.me === 'w' ? 0 : 1;
   do game.moves.pop(); while (game.moves.length > parity && game.moves.length % 2 !== parity);
@@ -219,6 +236,7 @@ function takeBack() {
 }
 
 function newGame() {
+  hush();
   const c = $('color').value;
   Object.assign(game, {
     moves: [],
@@ -270,4 +288,5 @@ export function activate() {
 export function deactivate() {
   active = false;
   turnId++;
+  hush();
 }

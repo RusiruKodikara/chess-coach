@@ -115,3 +115,4 @@ aside { max-width: 460px; }
   main { grid-template-columns: minmax(0, 1fr); }
   #left { justify-self: stretch; max-width: none; }
 }
+#voice-note { color: var(--warn); }

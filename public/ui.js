@@ -1,4 +1,5 @@
 // Small helpers shared by both screens.
+import { say, hush } from './voice.js';
 export const $ = (id) => document.getElementById(id);
 
 export function el(tag, props = {}, ...children) {
@@ -55,11 +56,20 @@ export function storyView(story, board) {
   const show = (i) => {
     board.preview(story.steps[i].fen, story.steps[i].uci, story.steps[i].you);
     mark(i);
+    hush();
+    say(story.steps[i].text);
+  };
+  const playOut = () => {
+    hush();
+    board.playOut(story.steps, (i) => {
+      mark(i);
+      return say(story.steps[i].text, i === story.steps.length - 1 ? story.summary : null);
+    });
   };
   return el('div', { className: 'ahead' },
     el('ol', { className: 'story' }, ...items),
     el('p', { className: `summary ${story.tone}`, textContent: story.summary }),
     el('div', { className: 'actions' },
-      el('button', { textContent: '▶ Play it out', onclick: () => board.playOut(story.steps, mark) }),
-      el('button', { textContent: 'Back to the position', onclick: () => { board.endPreview(); mark(-1); } })));
+      el('button', { textContent: '▶ Play it out', onclick: playOut }),
+      el('button', { textContent: 'Back to the position', onclick: () => { hush(); board.endPreview(); mark(-1); } })));
 }

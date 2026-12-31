@@ -1,6 +1,7 @@
 // The learning route: lessons in order, each with positions to solve.
 import { $, el, bullets, card, api, status, storyView, stored, store } from './ui.js';
 import { board, applyMove } from './board.js';
+import { say, hush } from './voice.js';
 
 // Which lesson treats each habit the coach records.
 const LESSON_FOR = {
@@ -37,7 +38,14 @@ function drawLesson() {
     el('h3', { textContent: 'What to do' }),
     bullets(lesson.do),
     el('h3', { textContent: 'What not to do' }),
-    bullets(lesson.dont));
+    bullets(lesson.dont),
+    el('div', { className: 'actions' },
+      el('button', { textContent: '🔊 Read this lesson to me', onclick: readLesson })));
+}
+
+function readLesson() {
+  hush();
+  say(lesson.title, lesson.why, 'What to do.', ...lesson.do, 'What not to do.', ...lesson.dont);
 }
 
 function drawTask(extra = {}) {
@@ -61,6 +69,8 @@ function show() {
       index > 0 && el('button', { textContent: 'Previous', onclick: () => { index--; show(); } }),
       index < lesson.exercises.length - 1 && el('button', { textContent: 'Skip', onclick: () => { index++; show(); } })));
   status(`${e.turn === 'w' ? 'White' : 'Black'} to move. Play your answer on the board.`);
+  hush();
+  say(e.prompt);
 }
 
 function open(next) {
@@ -84,6 +94,7 @@ async function answer(uci) {
   const e = exercise();
   const fen = applyMove(e.fen, uci);
   drawTask({ fen, last: uci, check: false, movable: false });
+  hush();
   status('Looking at your move…');
   const res = await api('try', { id: e.id, move: uci });
   if (id !== attempt) return;
@@ -104,6 +115,7 @@ async function answer(uci) {
         : el('button', { className: 'primary', textContent: 'Try again', onclick: show }))).className =
     `card ${res.correct ? 'good' : 'blunder'}`;
   status(res.correct ? 'Well done.' : 'Look at what happens, then try again.');
+  say(res.title, res.reason, res.story.summary);
 }
 
 async function reveal() {
@@ -114,6 +126,8 @@ async function reveal() {
   drawTask({ arrows: [{ uci: res.uci, color: '#4e9a2a' }] });
   card('feedback', el('h2', { textContent: `Answer: ${res.san}` }), el('p', { textContent: res.reason })).className = 'card good';
   status('Play the move yourself to lock it in.');
+  hush();
+  say(`The answer is ${res.san}`, res.reason);
 }
 
 function fail(err) {
@@ -137,4 +151,5 @@ export function activate() {
 
 export function deactivate() {
   attempt++;
+  hush();
 }
