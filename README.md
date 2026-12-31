@@ -1,7 +1,8 @@
 # Chess Coach
 
 Play against the computer on your own machine and get coached move by move.
-Everything runs locally: no accounts, no internet once installed.
+Everything runs locally: no accounts, no internet once installed. The first
+start downloads the voice model (about 90 MB) into `data/models`.
 
 ## Start
 
@@ -26,6 +27,12 @@ Then open <http://localhost:3000>. Close the terminal window to stop.
 
 The full description is in [REQUIREMENTS.md](REQUIREMENTS.md).
 
+## Voice
+
+The coach reads out verdicts, moves, hints and lessons with
+[Kokoro](https://github.com/hexgrad/kokoro), an Apache-2.0 voice model running
+on this computer. Turn it off with the **Voice** switch.
+
 ## How it works
 
 | File | Job |
@@ -35,6 +42,7 @@ The full description is in [REQUIREMENTS.md](REQUIREMENTS.md).
 | `src/explain.js` | Grades moves and writes the explanations |
 | `src/story.js` | Tells a line move by move |
 | `src/lessons.js` | The learning route and its exercises |
+| `src/speech.js` | Words moves aloud and runs the voice |
 | `src/openings.js` | Opening book and each opening's plan |
 | `src/coach.js` | Advice, move judging, computer opponent |
 | `src/habits.js` | Mistake counts |
